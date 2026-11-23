@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amber Deneal — Cloud &amp; AI</title>
+<meta name="description" content="Amber Deneal — project manager and multi-cloud practitioner. Serverless AWS and GCP, built and shipped.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!--
+  Cloud Resume Challenge, Step 2.
+
+  Anything wrapped in <span class="todo"> is a placeholder and renders with a
+  loud amber background, so an unfilled field is impossible to ship by
+  accident. Fill them in, then delete the .todo class (not the text).
+
+  Deliberately plain HTML and CSS: no framework, no build step. The challenge
+  rewards a site that loads instantly from S3 and that you can still read in a
+  year. It also prints cleanly — see the @media print block in styles.css.
+-->
+
+<header class="masthead">
+  <h1>Amber Deneal</h1>
+  <p class="tagline">Project manager who builds the infrastructure, not just the plan.</p>
+
+  <ul class="contact" aria-label="Contact">
+    <li><span class="todo">City, State</span></li>
+    <li><a href="https://github.com/amberdeneal-builds">github.com/amberdeneal-builds</a></li>
+    <li><a href="#"><span class="todo">LinkedIn URL</span></a></li>
+    <li><a href="#"><span class="todo">contact email — read the note below before filling this in</span></a></li>
+  </ul>
+</header>
+
+<main>
+
+  <section class="summary" aria-labelledby="summary-h">
+    <h2 id="summary-h">Summary</h2>
+    <p>
+      Business transformation project manager at Verizon Wireline Operations, and
+      an Army veteran. I run delivery for a living and build cloud
+      infrastructure in the open on my own time &mdash; which means I can write the
+      project plan and then go read the Terraform that implements it.
+    </p>
+    <p>
+      Currently working through a multi-cloud certification track across AWS and
+      Google Cloud, with every hands-on lab being real work on a live
+      application rather than a throwaway exercise.
+    </p>
+  </section>
+
+  <section aria-labelledby="projects-h">
+    <h2 id="projects-h">Selected work</h2>
+
+    <article class="project">
+      <h3>
+        Weather AI
+        <a class="project-link" href="https://api.amberdeneal.dev/?lat=39.2904&amp;lon=-76.6122&amp;city=Baltimore">live API</a>
+        <a class="project-link" href="https://github.com/amberdeneal-builds/weather-ai-app">source</a>
+      </h3>
+      <p class="project-stack">
+        AWS Lambda &middot; API Gateway &middot; DynamoDB &middot; Bedrock &middot; Google Vertex AI &middot; Terraform &middot; Cloudflare
+      </p>
+      <ul>
+        <li>
+          Serverless weather API that pairs National Weather Service data with an
+          AI-generated insight, cached in DynamoDB. Fully defined in Terraform,
+          including an API Gateway custom domain that was imported from
+          console-created resources rather than rebuilt, so a live domain never
+          went down.
+        </li>
+        <li>
+          <strong>Cross-cloud AI failover.</strong> Amazon Bedrock serves the
+          insight; if Bedrock fails for any reason, the same prompt goes to
+          Google Vertex AI instead. Both the failure path and the recovery path
+          are verified in CloudWatch, not assumed.
+        </li>
+        <li>
+          <strong>No long-lived cloud credentials anywhere.</strong> The
+          cross-cloud call originally authenticated with a Google
+          service-account key held in Secrets Manager. It now uses Workload
+          Identity Federation: the Lambda's own AWS execution role is the
+          identity, trust is pinned to that one role, and no key exists to leak
+          or rotate.
+        </li>
+        <li>
+          Runs for about <strong>$3 a month account-wide</strong>, most of which
+          isn't even this project. Cost guardrails are architectural as well as
+          alert-based &mdash; interface VPC endpoints behind an off-by-default
+          toggle, on-demand DynamoDB, and a hard retention cap on logs.
+        </li>
+      </ul>
+    </article>
+
+    <article class="project">
+      <h3>
+        <span class="todo">Second project &mdash; Pacer AI, or whichever you'd rather lead with</span>
+      </h3>
+      <p class="project-stack"><span class="todo">stack line</span></p>
+      <ul>
+        <li><span class="todo">What it does, and the one hard problem you solved in it.</span></li>
+      </ul>
+    </article>
+  </section>
+
+  <section aria-labelledby="certs-h">
+    <h2 id="certs-h">Certifications</h2>
+    <ul class="certs">
+      <li><span class="cert-name">AWS Certified Cloud Practitioner</span><span class="cert-date">Nov 2026</span></li>
+      <li><span class="cert-name">Google Cloud Digital Leader</span><span class="cert-date">Oct 2026</span></li>
+      <li><span class="cert-name">AWS Certified AI Practitioner</span><span class="cert-date">Jun 2026</span></li>
+      <li><span class="cert-name">Google Cloud Generative AI Leader</span><span class="cert-date">Feb 2026</span></li>
+    </ul>
+    <p class="certs-note">
+      In progress: Google Cloud Professional Cloud Architect (Jan 2027) and AWS
+      Certified Solutions Architect &ndash; Associate (Jan 2027).
+    </p>
+  </section>
+
+  <section aria-labelledby="experience-h">
+    <h2 id="experience-h">Experience</h2>
+
+    <article class="role">
+      <h3>Project Manager, Business Transformation</h3>
+      <p class="role-meta">Verizon Wireline Operations &middot; <span class="todo">start date</span> &ndash; present</p>
+      <ul>
+        <li><span class="todo">What you own. Lead with scope and outcome, not responsibilities.</span></li>
+        <li><span class="todo">A number. Dollars saved, cycle time cut, headcount coordinated, systems migrated.</span></li>
+        <li><span class="todo">The agent/Scrum work, if you want it here.</span></li>
+      </ul>
+    </article>
+
+    <article class="role">
+      <h3><span class="todo">Previous role</span></h3>
+      <p class="role-meta"><span class="todo">Employer</span> &middot; <span class="todo">dates</span></p>
+      <ul>
+        <li><span class="todo">Two or three lines, same shape as above.</span></li>
+      </ul>
+    </article>
+
+    <article class="role">
+      <h3>United States Army</h3>
+      <p class="role-meta"><span class="todo">role and dates</span></p>
+      <ul>
+        <li><span class="todo">One or two lines.</span></li>
+      </ul>
+    </article>
+  </section>
+
+  <section aria-labelledby="skills-h">
+    <h2 id="skills-h">Skills</h2>
+    <dl class="skills">
+      <dt>Cloud</dt>
+      <dd>AWS (Lambda, API Gateway, DynamoDB, IAM, KMS, VPC, Bedrock, CloudWatch, Budgets), Google Cloud (Vertex AI, Pub/Sub, BigQuery, IAM, Workload Identity Federation)</dd>
+
+      <dt>Infrastructure as code</dt>
+      <dd>Terraform, including importing live resources into state</dd>
+
+      <dt>Languages &amp; tooling</dt>
+      <dd>Python, Git, GitHub Actions<span class="todo">add/remove as true</span></dd>
+
+      <dt>Delivery</dt>
+      <dd><span class="todo">Agile/Scrum, the PM tooling you actually use, anything else worth naming</span></dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="education-h">
+    <h2 id="education-h">Education</h2>
+    <p><span class="todo">Degree, institution, year</span></p>
+  </section>
+
+</main>
+
+<footer>
+  <p class="visits">
+    <!-- Step 3 writes into this span. It stays hidden until the fetch
+         succeeds, so a counter outage shows nothing rather than a broken "0". -->
+    <span id="visit-count" hidden></span>
+  </p>
+  <p class="built">
+    Built as Forrest Brazeal's Cloud Resume Challenge. Hosted on S3 behind
+    CloudFront; the visitor counter is a Lambda and a DynamoDB table behind the
+    same API Gateway that serves Weather AI.
+  </p>
+</footer>
+
+<script src="counter.js" defer></script>
+</body>
+</html>

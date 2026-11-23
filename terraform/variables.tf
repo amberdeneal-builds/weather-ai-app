@@ -146,3 +146,9 @@ variable "gcp_wif_provider_id" {
   type        = string
   default     = "aws-lambda"
 }
+
+variable "resume_site_origin" {
+  description = "Origin allowed to call GET /visits. The resume site is served from a different host than the API, so the browser needs an explicit Access-Control-Allow-Origin on the response, and the counter Lambda reads this to set it. Use \"*\" only while testing from a local file."
+  type        = string
+  default     = "https://amberdeneal.dev"
+}
