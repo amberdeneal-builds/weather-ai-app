@@ -183,6 +183,19 @@ li:last-child { margin-bottom: 0; }
   color: var(--text-muted);
 }
 
+/* ---------- credentials ---------- */
+
+.cred-sub {
+  margin: 20px 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.cred-sub:first-of-type { margin-top: 0; }
+.cred-sub + .certs + .certs-note { margin-bottom: 0; }
+
 /* ---------- skills ---------- */
 
 .skills { margin: 0; }

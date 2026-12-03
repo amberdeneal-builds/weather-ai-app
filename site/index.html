@@ -3,33 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Amber Deneal — Cloud &amp; AI</title>
-<meta name="description" content="Amber Deneal — project manager and multi-cloud practitioner. Serverless AWS and GCP, built and shipped.">
+<title>Amber DeNeal — Business Transformation &amp; Cloud</title>
+<meta name="description" content="Amber DeNeal — senior manager, business transformation and agile delivery at Verizon. $29.1M+ in tracked portfolio benefits, and a multi-cloud portfolio built in the open.">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
 <!--
-  Cloud Resume Challenge, Step 2.
-
-  Anything wrapped in <span class="todo"> is a placeholder and renders with a
-  loud amber background, so an unfilled field is impossible to ship by
-  accident. Fill them in, then delete the .todo class (not the text).
-
-  Deliberately plain HTML and CSS: no framework, no build step. The challenge
-  rewards a site that loads instantly from S3 and that you can still read in a
-  year. It also prints cleanly — see the @media print block in styles.css.
+  Cloud Resume Challenge, Step 2. Content from Amber's own draft resume,
+  Nov 24 2026. Anything still wrapped in <span class="todo"> is unresolved and
+  renders as a loud amber box — fill it, then delete the class, not the text.
 -->
 
 <header class="masthead">
-  <h1>Amber Deneal</h1>
-  <p class="tagline">Project manager who builds the infrastructure, not just the plan.</p>
+  <h1>Amber DeNeal</h1>
+  <p class="tagline">
+    Business transformation leader who ships the infrastructure as well as the plan.
+  </p>
 
   <ul class="contact" aria-label="Contact">
-    <li><span class="todo">City, State</span></li>
+    <li>Silver Spring, MD</li>
+    <li><a href="https://www.linkedin.com/in/amberdeneal/">linkedin.com/in/amberdeneal</a></li>
     <li><a href="https://github.com/amberdeneal-builds">github.com/amberdeneal-builds</a></li>
-    <li><a href="#"><span class="todo">LinkedIn URL</span></a></li>
-    <li><a href="#"><span class="todo">contact email — read the note below before filling this in</span></a></li>
   </ul>
 </header>
 
@@ -38,25 +33,30 @@
   <section class="summary" aria-labelledby="summary-h">
     <h2 id="summary-h">Summary</h2>
     <p>
-      Business transformation project manager at Verizon Wireline Operations, and
-      an Army veteran. I run delivery for a living and build cloud
-      infrastructure in the open on my own time &mdash; which means I can write the
-      project plan and then go read the Terraform that implements it.
+      Senior Manager for Performance Assurance at Verizon, running business
+      transformation and agile delivery. Eighteen years across large-scale
+      operations, omnichannel customer experience and AI-enabled automation,
+      twelve of them at Verizon &mdash; most recently directing portfolio
+      governance, financial forecasting and executive business-case modeling
+      across a multi-program transformation portfolio.
     </p>
     <p>
-      Currently working through a multi-cloud certification track across AWS and
-      Google Cloud, with every hands-on lab being real work on a live
-      application rather than a throwaway exercise.
+      The less usual part: I build the systems too. Five production internal
+      platforms shipped without dedicated engineering budget, and a multi-cloud
+      portfolio built in the open on my own time. That thread runs the whole way
+      back: Army signal support, then systems engineering, then graduate work in
+      homeland security and information-systems security. The technical side is
+      a return, not a pivot.
     </p>
   </section>
 
   <section aria-labelledby="projects-h">
-    <h2 id="projects-h">Selected work</h2>
+    <h2 id="projects-h">Built in the open</h2>
 
     <article class="project">
       <h3>
         Weather AI
-        <a class="project-link" href="https://api.amberdeneal.dev/?lat=39.2904&amp;lon=-76.6122&amp;city=Baltimore">live API</a>
+        <a class="project-link" href="https://api.amberdeneal.dev/?lat=39.2904&amp;lon=-76.6122&amp;city=Baltimore">live api</a>
         <a class="project-link" href="https://github.com/amberdeneal-builds/weather-ai-app">source</a>
       </h3>
       <p class="project-stack">
@@ -64,48 +64,63 @@
       </p>
       <ul>
         <li>
-          Serverless weather API that pairs National Weather Service data with an
-          AI-generated insight, cached in DynamoDB. Fully defined in Terraform,
-          including an API Gateway custom domain that was imported from
-          console-created resources rather than rebuilt, so a live domain never
-          went down.
+          Serverless weather API pairing National Weather Service data with an
+          AI-generated insight, cached in DynamoDB. Entirely defined in
+          Terraform &mdash; including an API Gateway custom domain
+          <em>imported</em> from console-created resources rather than rebuilt,
+          so a live domain never went down.
         </li>
         <li>
           <strong>Cross-cloud AI failover.</strong> Amazon Bedrock serves the
-          insight; if Bedrock fails for any reason, the same prompt goes to
-          Google Vertex AI instead. Both the failure path and the recovery path
-          are verified in CloudWatch, not assumed.
+          insight; when Bedrock fails, the same prompt goes to Google Vertex AI
+          instead. Both the failure path and the recovery path are verified in
+          CloudWatch rather than assumed.
         </li>
         <li>
-          <strong>No long-lived cloud credentials anywhere.</strong> The
-          cross-cloud call originally authenticated with a Google
-          service-account key held in Secrets Manager. It now uses Workload
-          Identity Federation: the Lambda's own AWS execution role is the
-          identity, trust is pinned to that one role, and no key exists to leak
-          or rotate.
+          <strong>No long-lived cloud credential anywhere.</strong> The
+          cross-cloud call originally used a Google service-account key in
+          Secrets Manager. It now runs on Workload Identity Federation: the
+          Lambda's own AWS execution role is the identity, trust is pinned to
+          that one role in that one account, and there is no key to rotate or
+          leak. Retiring it also removed a <code>kms:Decrypt</code> grant on
+          <code>resources = ["*"]</code> that no longer guarded anything.
         </li>
         <li>
-          Runs for about <strong>$3 a month account-wide</strong>, most of which
-          isn't even this project. Cost guardrails are architectural as well as
-          alert-based &mdash; interface VPC endpoints behind an off-by-default
-          toggle, on-demand DynamoDB, and a hard retention cap on logs.
+          Runs for <strong>a few dollars a month</strong> account-wide. Guardrails are architectural as well as alert-based:
+          interface VPC endpoints behind an off-by-default toggle, on-demand
+          DynamoDB, and a hard retention cap on logs.
         </li>
       </ul>
     </article>
 
     <article class="project">
-      <h3>
-        <span class="todo">Second project &mdash; Pacer AI, or whichever you'd rather lead with</span>
-      </h3>
-      <p class="project-stack"><span class="todo">stack line</span></p>
+      <h3>PaceStep <span class="project-link">private</span></h3>
+      <p class="project-stack">
+        DynamoDB Streams &middot; EventBridge Pipes &middot; Pub/Sub &middot; BigQuery &middot; Vertex AI &middot; Terraform
+      </p>
       <ul>
-        <li><span class="todo">What it does, and the one hard problem you solved in it.</span></li>
+        <li>
+          An activity-pacing and symptom-tracking application for people
+          managing chronic conditions, where overexertion on a good day is paid
+          for across the following ones.
+        </li>
+        <li>
+          <strong>Cross-cloud ingestion, keyless.</strong> DynamoDB Streams feed
+          an EventBridge Pipe into a Lambda that authenticates to Google Cloud
+          by Workload Identity Federation and publishes to Pub/Sub, landing in a
+          partitioned, clustered BigQuery table. A dead-letter topic exists
+          because the first version failed silently for hours: Pub/Sub will not
+          acknowledge a schema-mismatched message and retries forever, logging
+          nothing.
+        </li>
       </ul>
     </article>
   </section>
 
-  <section aria-labelledby="certs-h">
-    <h2 id="certs-h">Certifications</h2>
+  <section aria-labelledby="credentials-h">
+    <h2 id="credentials-h">Credentials</h2>
+
+    <h3 class="cred-sub">Cloud &amp; AI certifications</h3>
     <ul class="certs">
       <li><span class="cert-name">AWS Certified Cloud Practitioner</span><span class="cert-date">Nov 2026</span></li>
       <li><span class="cert-name">Google Cloud Digital Leader</span><span class="cert-date">Oct 2026</span></li>
@@ -113,8 +128,36 @@
       <li><span class="cert-name">Google Cloud Generative AI Leader</span><span class="cert-date">Feb 2026</span></li>
     </ul>
     <p class="certs-note">
-      In progress: Google Cloud Professional Cloud Architect (Jan 2027) and AWS
-      Certified Solutions Architect &ndash; Associate (Jan 2027).
+      In progress: Google Cloud Professional Cloud Architect and AWS Certified
+      Solutions Architect &ndash; Associate, both January 2027.
+    </p>
+
+    <h3 class="cred-sub">Degrees</h3>
+    <ul class="certs">
+      <li>
+        <span class="cert-name">M.S., Integrated Homeland Security Management &mdash; Towson University</span>
+        <span class="cert-date">2010</span>
+      </li>
+      <li>
+        <span class="cert-name">B.A., Government &amp; International Studies &mdash; University of South Carolina</span>
+        <span class="cert-date">2003</span>
+      </li>
+    </ul>
+    <p class="certs-note">Specialization in American foreign policy and national security.</p>
+
+    <h3 class="cred-sub">Graduate certificates in security &amp; service management</h3>
+    <ul class="certs">
+      <li><span class="cert-name">Advanced Master's Certificate, Cyber Security &mdash; Villanova</span><span class="cert-date">2015</span></li>
+      <li><span class="cert-name">Master's Certificate, Information Systems Security &mdash; Villanova</span><span class="cert-date">2015</span></li>
+      <li><span class="cert-name">Master's Certificate, IT Service Management &mdash; Villanova</span><span class="cert-date">2014</span></li>
+      <li><span class="cert-name">Post-Graduate Certificate, Security Assessment &amp; Management &mdash; Towson</span><span class="cert-date">2010</span></li>
+    </ul>
+
+    <h3 class="cred-sub">Operational excellence &amp; leadership</h3>
+    <p class="certs-note">
+      Accredited Lean Six Sigma Yellow Belt and White Belt (AIGPE, 2025).
+      Selected for the McKinsey Leadership Essentials Program (2024); Verizon
+      Pre-Leader Academy alumni crew captain (2022&ndash;2023).
     </p>
   </section>
 
@@ -122,28 +165,95 @@
     <h2 id="experience-h">Experience</h2>
 
     <article class="role">
-      <h3>Project Manager, Business Transformation</h3>
-      <p class="role-meta">Verizon Wireline Operations &middot; <span class="todo">start date</span> &ndash; present</p>
+      <h3>Senior Manager, Performance Assurance</h3>
+      <p class="role-meta">
+        Verizon &middot; Mar 2025 &ndash; present &middot; Business Transformation &amp; Agile Delivery
+      </p>
       <ul>
-        <li><span class="todo">What you own. Lead with scope and outcome, not responsibilities.</span></li>
-        <li><span class="todo">A number. Dollars saved, cycle time cut, headcount coordinated, systems migrated.</span></li>
-        <li><span class="todo">The agent/Scrum work, if you want it here.</span></li>
+        <li>
+          Own intake governance, monthly financial forecasting and executive
+          business-case modeling across a multi-program transformation
+          portfolio, and run an agile squad delivering omnichannel
+          customer-experience work.
+        </li>
+        <li>
+          Build the tooling the portfolio runs on &mdash; a Streamlit reporting
+          platform consolidating fragmented trackers, and a React and Node
+          agile assistant doing live backlog hygiene and burndown analytics
+          &mdash; shipped without dedicated engineering budget.
+        </li>
       </ul>
     </article>
 
     <article class="role">
-      <h3><span class="todo">Previous role</span></h3>
-      <p class="role-meta"><span class="todo">Employer</span> &middot; <span class="todo">dates</span></p>
+      <h3>Senior Analyst, Business Operations</h3>
+      <p class="role-meta">Verizon &middot; Feb 2021 &ndash; Mar 2025 &middot; COSC Performance Assurance</p>
       <ul>
-        <li><span class="todo">Two or three lines, same shape as above.</span></li>
+        <li>
+          Built and deployed a Looker Studio dashboard suite grounded in
+          historical KPI trend analysis, then led its migration to Tableau on
+          the network reporting portal.
+        </li>
+        <li>
+          Designed and facilitated quality and coaching calibration programs
+          across the call-center network, and co-chaired the average handle
+          time efficiency team that identified the primary drivers of
+          schedule-adherence loss.
+        </li>
       </ul>
     </article>
 
     <article class="role">
-      <h3>United States Army</h3>
-      <p class="role-meta"><span class="todo">role and dates</span></p>
+      <h3>Tech Customer Service Supervisor, Fiber Solutions Center</h3>
+      <p class="role-meta">Verizon &middot; Mar 2019 &ndash; Feb 2021</p>
       <ul>
-        <li><span class="todo">One or two lines.</span></li>
+        <li>
+          Led four call-center teams &mdash; online, offline and remote &mdash;
+          including standing up work-from-home help desk continuity through
+          COVID-19.
+        </li>
+        <li>
+          Point of contact for dispatch equipment KPI governance and national
+          AHT efficiency programs; instituted joint call-center and field
+          technician huddles.
+        </li>
+      </ul>
+    </article>
+
+    <article class="role">
+      <h3>Fiber Customer Support Analyst</h3>
+      <p class="role-meta">Verizon &middot; Oct 2014 &ndash; Mar 2019</p>
+      <ul>
+        <li>
+          Resolved residential and commercial fiber voice, data and video
+          faults; earned merit promotions into Business, Business Digital Voice
+          and Internal Help Desk tiers while authoring agent job aids and
+          monthly repeat-call analyses.
+        </li>
+      </ul>
+    </article>
+
+    <article class="role">
+      <h3>Systems Engineer</h3>
+      <p class="role-meta">System Source &middot; Nov 2008 &ndash; Mar 2014 &middot; Hunt Valley, MD</p>
+      <ul>
+        <li>
+          Consecutive promotions from billing coordination into client-facing IT
+          systems engineering, bridging technical support, service-delivery
+          governance and commercial billing operations.
+        </li>
+      </ul>
+    </article>
+
+    <article class="role">
+      <h3>Corporal (E-4) &mdash; Signal Support Systems Specialist, 25U</h3>
+      <p class="role-meta">United States Army &middot; Jun 2004 &ndash; Jun 2005 &middot; Fort Gordon (now Fort Eisenhower), GA</p>
+      <ul>
+        <li>
+          Installed, operated and maintained radio and data distribution
+          systems and nodal network equipment at the Army's Signal Corps home
+          station.
+        </li>
       </ul>
     </article>
   </section>
@@ -151,31 +261,30 @@
   <section aria-labelledby="skills-h">
     <h2 id="skills-h">Skills</h2>
     <dl class="skills">
-      <dt>Cloud</dt>
-      <dd>AWS (Lambda, API Gateway, DynamoDB, IAM, KMS, VPC, Bedrock, CloudWatch, Budgets), Google Cloud (Vertex AI, Pub/Sub, BigQuery, IAM, Workload Identity Federation)</dd>
+      <dt>Transformation &amp; delivery</dt>
+      <dd>Portfolio governance &middot; business case and PxQ / NPV modeling &middot; Agile and Scrum delivery &middot; M&amp;A network and CX integration &middot; Lean Six Sigma &middot; executive escalation and root cause analysis</dd>
 
-      <dt>Infrastructure as code</dt>
-      <dd>Terraform, including importing live resources into state</dd>
+      <dt>Cloud &amp; infrastructure</dt>
+      <dd>AWS (Lambda, API Gateway, DynamoDB, IAM, KMS, VPC, Bedrock, CloudWatch, Budgets) &middot; Google Cloud (Vertex AI, Pub/Sub, BigQuery, IAM, Workload Identity Federation) &middot; Terraform, including importing live resources into state</dd>
 
-      <dt>Languages &amp; tooling</dt>
-      <dd>Python, Git, GitHub Actions<span class="todo">add/remove as true</span></dd>
+      <dt>AI &amp; automation</dt>
+      <dd>Enterprise GenAI and agentic workflows &middot; LLM guardrails &middot; MCP data contracts &middot; Apigee API proxy routing</dd>
 
-      <dt>Delivery</dt>
-      <dd><span class="todo">Agile/Scrum, the PM tooling you actually use, anything else worth naming</span></dd>
+      <dt>Engineering</dt>
+      <dd>Python (Streamlit) &middot; React &middot; Node.js &middot; Google Apps Script &middot; SQL &middot; Git</dd>
+
+      <dt>Data &amp; platforms</dt>
+      <dd>BigQuery &middot; Tableau &middot; Looker Studio &middot; enterprise data warehouse &middot; Jira (JQL, workflow and schema governance) &middot; Smartsheet</dd>
     </dl>
   </section>
 
-  <section aria-labelledby="education-h">
-    <h2 id="education-h">Education</h2>
-    <p><span class="todo">Degree, institution, year</span></p>
-  </section>
+
+
 
 </main>
 
 <footer>
   <p class="visits">
-    <!-- Step 3 writes into this span. It stays hidden until the fetch
-         succeeds, so a counter outage shows nothing rather than a broken "0". -->
     <span id="visit-count" hidden></span>
   </p>
   <p class="built">
