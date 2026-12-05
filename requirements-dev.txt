@@ -1,0 +1,22 @@
+# Test-only dependencies. Deliberately separate from src/requirements.txt,
+# which is the Lambda deploy manifest and lists only what the function has to
+# bundle for itself (see terraform/lambda.tf's build step).
+#
+# boto3 is the one that catches people out. It ships built into the Lambda
+# runtime, so it is correctly absent from src/requirements.txt - but a bare
+# virtualenv has no boto3 at all, and handler.py builds its DynamoDB and
+# Bedrock clients at module scope, so the import fails before a single test
+# runs. The same gap cost an afternoon on pacer-ai-core in October 2026.
+#
+# google-auth and requests are pinned to the same versions src/requirements.txt
+# vendors, so the tests exercise the library the Lambda actually runs.
+#
+# ruff is pinned for the same reason the rest are: an unpinned linter means a
+# pipeline that is green today can fail tomorrow on a release that added a
+# rule, with no change to the code. Bump it on purpose, not by surprise.
+pytest==9.1.1
+ruff==0.16.9
+pytest-cov==7.1.0
+boto3==1.44.19
+google-auth==2.35.0
+requests==2.32.3

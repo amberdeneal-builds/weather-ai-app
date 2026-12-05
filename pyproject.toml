@@ -1,0 +1,35 @@
+# Lint configuration. Deliberately narrow: this selects rules that catch real
+# bugs and keeps style opinions out of CI.
+#
+# What is in, and why:
+#   E, F  - pycodestyle errors and pyflakes. Undefined names, unused imports,
+#           f-strings missing their placeholders. These are defects.
+#   I     - import ordering. Mechanical, auto-fixable, and it stops every PR
+#           from carrying an unrelated import-shuffle diff.
+#   B     - flake8-bugbear. Mutable default arguments, bare excepts, loop
+#           variables captured by closures - real traps, not preferences.
+#
+# What is deliberately out:
+#   UP    - pyupgrade would rewrite three working .format() calls into
+#           f-strings. Identical behaviour, zero defect risk addressed, and it
+#           would mean redeploying the Lambda for a style change. Modernize
+#           during a refactor, not in a gate that blocks a push.
+#   RUF032/FURB157 - both flag Decimal() construction patterns that
+#           tests/test_handler.py uses ON PURPOSE, to demonstrate why
+#           Decimal(str(value)) is required over Decimal(value).
+#
+# Pin the version in requirements-dev.txt as well: an unpinned linter means a
+# green pipeline can turn red overnight on a release nobody asked for.
+# line-length is 110 because the existing handler sits at up to 107 columns.
+# Reflowing working Lambda code to satisfy a linter is the wrong trade; the
+# limit exists to catch the 200-column line nobody meant to commit.
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Fixtures and doubles legitimately shadow names and take unused arguments.
+"tests/*" = ["B011"]

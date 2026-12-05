@@ -39,6 +39,24 @@ package.zip
 terraform/.build/
 terraform/response.json
 
+# --- Test, lint and coverage artifacts ---
+# A bare __pycache__/ rather than src/**/__pycache__/ - the latter misses
+# tests/__pycache__/, which appears the first time pytest runs.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# A root-level virtualenv. python -m venv writes its own .gitignore inside the
+# directory, so this is belt-and-braces rather than strictly required - but
+# only if the venv was created by a tool that does that.
+.venv/
+venv/
+
 # --- OS / editor ---
 .DS_Store
 Thumbs.db

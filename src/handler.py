@@ -7,9 +7,10 @@ readable insight, and caches the combined result in DynamoDB for
 CACHE_TTL_SECONDS.
 
 If Bedrock is unavailable, get_ai_insight() fails over to GCP Vertex AI
-(Gemini) using a service-account credential stored in Secrets Manager - see
-_invoke_vertex(). Only if *both* providers fail does a request surface as a
-502.
+(Gemini), authenticating with this Lambda's own AWS execution role through
+Workload Identity Federation - there is no key and no secret anywhere in the
+path. See _get_gcp_access_token(). Only if *both* providers fail does a
+request surface as a 502.
 """
 
 import json
@@ -186,9 +187,9 @@ def _get_gcp_access_token():
 
 def _invoke_vertex(prompt):
     """GCP Vertex AI (Gemini) failover for get_ai_insight() - only called when
-    Bedrock itself fails. Any failure here (bad secret, auth, network, an
-    unexpected response shape) is surfaced as UpstreamError so the caller can
-    report "both providers failed" instead of a raw traceback."""
+    Bedrock itself fails. Any failure here (auth, network, an unexpected
+    response shape) is surfaced as UpstreamError so the caller can report
+    "both providers failed" instead of a raw traceback."""
     try:
         token = _get_gcp_access_token()
         url = (
