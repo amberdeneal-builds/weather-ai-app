@@ -74,38 +74,28 @@ resource "aws_s3_bucket_ownership_controls" "site" {
   }
 }
 
-# The site's three files, uploaded by Terraform rather than by an out-of-band
-# "aws s3 sync" - one apply puts the infrastructure and the content in the
-# same place, and the etag means editing a file is a real diff in the plan.
+# The site's content is deliberately NOT managed here any more.
 #
-# content_type is the detail that quietly breaks this if omitted: S3 would
-# serve every object as binary/octet-stream, and the browser then refuses to
-# apply the stylesheet, because MIME checking for CSS is strict in standards
-# mode. counter.js would in fact still run - a classic script tag executes
-# whatever the MIME type unless the response carries X-Content-Type-Options:
-# nosniff - but it would be blocked outright if it were ever loaded as a
-# module. Setting the type means neither question comes up.
+# It was, until Dec 5, 2026. Three aws_s3_object resources uploaded index.html,
+# styles.css and counter.js with their content types and cache headers, and
+# that was the right call while Terraform was the only thing that could put a
+# file in this bucket.
 #
-# cache_control is set per file type so a content edit actually shows up.
-# CloudFront's CachingOptimized policy honours the origin's Cache-Control, so
-# a 60-second TTL on the HTML means a fixed typo is live in a minute with no
-# invalidation to remember. Invalidations would be free at this volume - a
-# thousand paths a month are included - so what this saves is the step, not
-# the cost.
-resource "aws_s3_object" "site" {
-  for_each = {
-    "index.html" = { type = "text/html", cache = "public, max-age=60" }
-    "styles.css" = { type = "text/css", cache = "public, max-age=300" }
-    "counter.js" = { type = "application/javascript", cache = "public, max-age=300" }
-  }
-
-  bucket        = aws_s3_bucket.site.id
-  key           = each.key
-  source        = "${path.module}/../site/${each.key}"
-  etag          = filemd5("${path.module}/../site/${each.key}")
-  content_type  = each.value.type
-  cache_control = each.value.cache
-}
+# GitHub Actions now publishes the site on every push to main (see
+# .github/workflows/deploy.yml and github-oidc.tf), which is what Brazeal's
+# Step 10 actually asks for - deploys that don't come from a laptop. Two
+# owners for the same objects would mean every `terraform plan` reported drift
+# the moment CI shipped a content change, and sooner or later someone would
+# apply that plan and silently revert the live site to whatever was last in
+# git-as-Terraform-saw-it.
+#
+# So the split is: Terraform owns the bucket, the distribution, the
+# certificate and the policies. CI owns what is inside the bucket. The
+# handover was done with `terraform state rm` rather than a destroy, so the
+# live objects were never deleted and the site never went down.
+#
+# Cache headers moved with the content, into the deploy workflow: 60 seconds
+# on the HTML so a fix is live in a minute, 300 on the CSS and JS.
 
 # ---------------------------------------------------------------------------
 # Certificate

@@ -21,17 +21,30 @@ terraform {
     }
   }
 
-  # No remote backend yet — state is local for this lab. Before this is used
-  # for anything real, add an S3 backend (versioned bucket + DynamoDB lock
-  # table, both provisioned out-of-band so state isn't managing itself):
+  # Remote state, live since Dec 5, 2026. The bucket and lock table are
+  # provisioned OUT-OF-BAND by scripts/bootstrap-backend.sh, not by this
+  # module - state cannot sensibly manage the storage it lives in, since a
+  # destroy would delete the bucket holding the state file describing the
+  # destroy.
   #
-  # backend "s3" {
-  #   bucket         = "weather-ai-tfstate-<account-id>"
-  #   key            = "weather-ai/account-structure.tfstate"
-  #   region         = "us-east-1"
-  #   dynamodb_table = "weather-ai-tflock"
-  #   encrypt        = true
-  # }
+  # The bucket is versioned (a truncated state file is only recoverable if the
+  # previous version survives) and encrypted with SSE-S3. Deliberately NOT the
+  # project's own CMK: pointing state at a key this module manages would mean
+  # a wrong key policy or a key pending deletion could lock Terraform out of
+  # its own state.
+  #
+  # The DynamoDB table holds the state lock, which is what stops a CI run and
+  # a laptop from applying at the same time and interleaving writes.
+  #
+  # Values are literal, not variables - a backend block is read before
+  # variables are evaluated and cannot reference them.
+  backend "s3" {
+    bucket         = "weather-ai-tfstate-354280290965"
+    key            = "weather-ai/account-structure.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "weather-ai-tflock"
+    encrypt        = true
+  }
 }
 
 provider "aws" {

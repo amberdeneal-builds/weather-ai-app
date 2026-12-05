@@ -1,0 +1,43 @@
+name: Deploy site
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+jobs:
+  deploy:
+    name: Publish to S3 and invalidate CloudFront
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.GH_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Confirm which identity we got
+        run: aws sts get-caller-identity
+      - name: Sync site to S3
+        run: |
+          aws s3 sync site/ s3://weather-ai-dev-resume-site/ \
+            --delete \
+            --cache-control "public, max-age=300"
+          aws s3 cp site/index.html s3://weather-ai-dev-resume-site/index.html \
+            --cache-control "public, max-age=60" \
+            --content-type "text/html"
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ vars.GH_DISTRIBUTION_ID }} \
+            --paths "/*"
+      - name: Verify the site answers
+        run: |
+          sleep 10
+          curl -fsS -o /dev/null -w "HTTP %{http_code} in %{time_total}s\n" https://amberdeneal.dev/
