@@ -1,5 +1,6 @@
 terraform {
-  required_version = ">= 1.5.0"
+  # 1.10 is the floor for the S3 backend's native locking (use_lockfile).
+  required_version = ">= 1.10.0"
 
   required_providers {
     aws = {
@@ -33,17 +34,24 @@ terraform {
   # a wrong key policy or a key pending deletion could lock Terraform out of
   # its own state.
   #
-  # The DynamoDB table holds the state lock, which is what stops a CI run and
-  # a laptop from applying at the same time and interleaving writes.
+  # use_lockfile is the S3 backend's native locking: it takes the lock with a
+  # conditional write of a .tflock object next to the state file, which S3 now
+  # supports atomically. That is what stops a CI run and a laptop from
+  # applying at the same time and interleaving writes.
+  #
+  # This replaced a dynamodb_table lock on Dec 5, 2026. The table was the only
+  # way to lock before S3 had conditional writes; it is now deprecated, warned
+  # about on every command, and one more resource to pay for and maintain for
+  # no benefit. The lock moved into the bucket that already holds the state.
   #
   # Values are literal, not variables - a backend block is read before
   # variables are evaluated and cannot reference them.
   backend "s3" {
-    bucket         = "weather-ai-tfstate-354280290965"
-    key            = "weather-ai/account-structure.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "weather-ai-tflock"
-    encrypt        = true
+    bucket       = "weather-ai-tfstate-354280290965"
+    key          = "weather-ai/account-structure.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
+    encrypt      = true
   }
 }
 

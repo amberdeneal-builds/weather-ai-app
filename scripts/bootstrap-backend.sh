@@ -21,11 +21,9 @@ set -euo pipefail
 REGION="us-east-1"
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 BUCKET="weather-ai-tfstate-${ACCOUNT_ID}"
-TABLE="weather-ai-tflock"
 
 echo "Account: ${ACCOUNT_ID}"
 echo "Bucket:  ${BUCKET}"
-echo "Table:   ${TABLE}"
 echo
 
 if aws s3api head-bucket --bucket "${BUCKET}" 2>/dev/null; then
@@ -64,24 +62,13 @@ aws s3api put-bucket-lifecycle-configuration \
   --lifecycle-configuration \
   '{"Rules":[{"ID":"expire-old-state-versions","Status":"Enabled","Filter":{"Prefix":""},"NoncurrentVersionExpiration":{"NoncurrentDays":90}}]}'
 
-if aws dynamodb describe-table --table-name "${TABLE}" --region "${REGION}" >/dev/null 2>&1; then
-  echo "[skip] table ${TABLE} already exists"
-else
-  echo "[create] table ${TABLE}"
-  # LockID is the hash key Terraform's S3 backend requires, by that exact
-  # name. PAY_PER_REQUEST because the access pattern is a handful of writes
-  # per apply - provisioned capacity here would be billing for nothing.
-  aws dynamodb create-table \
-    --table-name "${TABLE}" \
-    --attribute-definitions AttributeName=LockID,AttributeType=S \
-    --key-schema AttributeName=LockID,KeyType=HASH \
-    --billing-mode PAY_PER_REQUEST \
-    --region "${REGION}"
-  echo "[wait] for table to become ACTIVE"
-  aws dynamodb wait table-exists --table-name "${TABLE}" --region "${REGION}"
-fi
+# No lock table. Terraform's S3 backend locks natively now (use_lockfile), by
+# writing a .tflock object beside the state with a conditional write. The
+# DynamoDB table this script used to create was removed on Dec 5, 2026 - it
+# predated S3 conditional writes, is deprecated, and was a second resource to
+# maintain for a job the state bucket can do itself.
 
 echo
 echo "Backend storage ready."
-echo "Next: uncomment the backend block in terraform/versions.tf, then run"
+echo "Next: confirm the backend block in terraform/versions.tf, then run"
 echo "  cd terraform && terraform init -migrate-state"

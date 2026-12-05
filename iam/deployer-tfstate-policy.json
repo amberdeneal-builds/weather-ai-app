@@ -32,20 +32,6 @@
         "s3:GetObjectVersion"
       ],
       "Resource": "arn:aws:s3:::weather-ai-tfstate-354280290965/*"
-    },
-    {
-      "Sid": "BootstrapAndUseTheStateLockTable",
-      "Effect": "Allow",
-      "Action": [
-        "dynamodb:CreateTable",
-        "dynamodb:DescribeTable",
-        "dynamodb:TagResource",
-        "dynamodb:ListTagsOfResource",
-        "dynamodb:GetItem",
-        "dynamodb:PutItem",
-        "dynamodb:DeleteItem"
-      ],
-      "Resource": "arn:aws:dynamodb:us-east-1:354280290965:table/weather-ai-tflock"
     }
   ]
 }
