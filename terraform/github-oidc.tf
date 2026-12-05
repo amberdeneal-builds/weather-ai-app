@@ -12,6 +12,12 @@
 # GitHub Actions workflow's OIDC token. No access key is ever created, so
 # none can be leaked, and nothing has to be rotated.
 
+variable "github_repository_with_ids" {
+  description = "The same repository, in the ID-suffixed form GitHub actually puts in the OIDC subject claim: owner@ownerID/repo@repoID. Read off a real token rather than guessed - see the debug step in .github/workflows/deploy.yml. Pinned by ID, so renaming the repo or the account does not break the trust, and an abandoned name cannot be re-registered to impersonate it."
+  type        = string
+  default     = "amberdeneal-builds@320317254/weather-ai-app@1352871433"
+}
+
 variable "github_repository" {
   description = "The owner/name of the GitHub repository allowed to assume the deploy role. Baked into the role's trust policy condition, so only workflows in this exact repository can assume it - a fork, or any other repository, is refused by STS."
   type        = string
@@ -60,15 +66,37 @@ data "aws_iam_policy_document" "github_deploy_assume" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # StringEquals pinned to refs/heads/main, not StringLike with a wildcard.
-    # A wildcard on the repository would also match `pull_request` tokens from
-    # forked branches, which means anyone who opens a PR could run a workflow
-    # that assumes this role and writes to the live site. Pinning the ref to
-    # main means only code that has already been merged can deploy.
+    # Pinned to refs/heads/main, and with NO wildcards. A wildcard on the
+    # repository would also match `pull_request` tokens from forked branches,
+    # which would let anyone who opens a PR run a workflow that assumes this
+    # role and writes to the live site. Pinning the ref to main means only
+    # code that has already been merged can deploy.
+    #
+    # Two values, because GitHub sends an ID-suffixed subject claim that the
+    # published examples do not show. The real claim observed on Dec 5, 2026:
+    #
+    #   repo:amberdeneal-builds@320317254/weather-ai-app@1352871433:ref:refs/heads/main
+    #
+    # The numbers are the account ID and the repository ID. GitHub appends
+    # them so the claim survives a rename and cannot be hijacked by anyone
+    # re-registering an abandoned repository name - genuinely better security
+    # than the name-only form, but undocumented in the AWS integration guides,
+    # and the resulting error ("Not authorized to perform
+    # sts:AssumeRoleWithWebIdentity") gives no hint which claim failed.
+    #
+    # Both forms are listed rather than wildcarded: StringEquals against a
+    # list matches if ANY entry matches, so this accepts whichever format
+    # GitHub sends without ever loosening to a pattern. If this breaks in
+    # future it will be because the repository was recreated and has a new
+    # ID - re-read the claim with the debug step in deploy.yml rather than
+    # reaching for a wildcard.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+      values = [
+        "repo:${var.github_repository}:ref:refs/heads/main",
+        "repo:${var.github_repository_with_ids}:ref:refs/heads/main",
+      ]
     }
   }
 }
