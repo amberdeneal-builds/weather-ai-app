@@ -48,6 +48,31 @@ End state: 3 attached managed policies instead of 10, with 7 free slots
 for whatever this project needs next - the actual problem this
 consolidation solved, not just a tidiness exercise.
 
+## Dec 5, 2026: a fourth policy, for the resume site's hosting
+
+`terraform/hosting.tf` (Cloud Resume Challenge Steps 4-5) is the first thing
+in this project to touch S3 or CloudFront, and neither service appears
+anywhere in the three policies above - so `terraform apply` would have failed
+on its very first `CreateBucket` call. `deployer-resume-hosting-policy.json`
+is the fourth attached policy:
+
+- **S3**, scoped to one bucket: `arn:aws:s3:::weather-ai-dev-resume-site` and
+  its objects. Broad verbs (`s3:Get*`, `s3:Put*`, `s3:Delete*`, `s3:List*`)
+  on a deliberately narrow resource, because refreshing a single
+  `aws_s3_bucket` calls a dozen different `GetBucket*` APIs and enumerating
+  them is a losing game. The boundary worth enforcing here is the resource,
+  not the action list.
+- **CloudFront**, on `*`. The distribution and origin-access-control actions
+  don't support resource-level permissions, so there is no scoping available
+  to take.
+- **ACM write actions** - `RequestCertificate`, `DeleteCertificate` and the
+  tag actions. The read-only half was already folded into
+  `deployer-iam-ai-secrets-policy.json` on Sept 6 for `apigateway.tf`'s
+  certificate *data source*; `hosting.tf` is the first thing here that
+  requests a certificate rather than reading one that already exists.
+
+That makes 4 attached managed policies, leaving 6 of AWS's 10 slots free.
+
 This was a **consolidation, not a least-privilege rewrite** - a
 deliberate choice. `terraform-deployer` can still do everything it could
 do before (a true least-privilege policy, scoped to the exact actions

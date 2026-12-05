@@ -32,10 +32,10 @@ bedrock_profile_destination_regions = ["us-east-1", "us-east-2", "us-west-1", "u
 kms_key_deletion_window_days = 7
 
 
-# GCP Vertex AI failover (see terraform/secrets.tf). Never point this at a
-# path inside the repo - the key file must never be committed. Generate it
-# with: gcloud iam service-accounts keys create ~/gcp-vertex-key.json \
-#   --iam-account=weather-ai-vertex-failover@<your-gcp-project-id>.iam.gserviceaccount.com
+# GCP Vertex AI failover. There is no key file and no secret to point at:
+# since Nov 18, 2026 the Lambda authenticates to Vertex AI with its own AWS
+# execution role through Workload Identity Federation (see terraform/wif.tf),
+# so nothing here needs keeping out of version control.
 gcp_project_id       = "your-gcp-project-id"
 gcp_vertex_location  = "us-central1"
 gcp_vertex_model_id  = "gemini-2.5-flash"
@@ -46,3 +46,13 @@ gcp_vertex_model_id  = "gemini-2.5-flash"
 # Where AWS Budgets sends threshold alerts. Required - no default, and
 # deliberately not committed (this repo is public).
 budget_alert_email = "you@example.com"
+
+# Cloud Resume Challenge Steps 4-5 (terraform/hosting.tf). The bucket name is
+# globally unique across every AWS account, so change it if the apply reports
+# the default is already taken. resume_site_domain must match the host in
+# resume_site_origin: the counter Lambda sends that exact origin back in its
+# Access-Control-Allow-Origin header, and a mismatch means the browser drops
+# the response and the visit count silently never appears.
+resume_site_domain      = "amberdeneal.dev"
+resume_site_bucket_name = "weather-ai-dev-resume-site"
+resume_site_origin      = "https://amberdeneal.dev"

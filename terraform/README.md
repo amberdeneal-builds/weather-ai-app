@@ -20,6 +20,8 @@ but manages no DNS records.
 | `lambda.tf` | `aws_lambda_function.api`, log group, `terraform_data` build step | The function itself, plus the vendored-dependency packaging |
 | `apigateway.tf` | HTTP API, integration, route, `$default` stage, Lambda permission, custom domain, API mapping | The public API — imported, not created (see below) |
 | `budgets.tf` | `aws_budgets_budget.monthly_cost` | Account-wide spend alerts, actual + forecasted |
+| `resume.tf` | `aws_dynamodb_table.visits`, counter Lambda + role + log group, `GET /visits` route | The Cloud Resume Challenge visitor counter (Step 3) |
+| `hosting.tf` | Private S3 bucket + objects, OAC, CloudFront distribution, ACM certificate, bucket policy | Public HTTPS hosting for the resume site (Steps 4-5) |
 | `versions.tf`, `variables.tf`, `main.tf`, `outputs.tf` | — | Provider config, inputs, tags, outputs |
 
 ## Design notes
@@ -100,6 +102,17 @@ the CMK is a deletion candidate rather than a cost of doing business. Measured
 August run-rate for the whole account, before free-tier credits, was ~$4 — and most
 of that was an unrelated EC2 instance.
 
+The resume site's hosting adds effectively nothing on top. A pay-as-you-go
+CloudFront distribution sits inside a permanent free tier of 1 TB egress and 10
+million requests a month, public ACM certificates are free including automatic
+renewal, three text files in S3 round to zero, and S3-to-CloudFront transfer
+isn't billed at all. Keeping DNS at Cloudflare also avoids Route 53's fixed
+$0.50/month per hosted zone, which would otherwise be the only guaranteed
+monthly charge anywhere in this stack. One warning: CloudFront sells flat-rate
+per-distribution plans in the console starting at $15/month — several times
+this account's entire bill — and Terraform can neither see nor manage that
+setting, so don't switch the distribution onto one.
+
 ## Usage
 
 ```bash
@@ -121,9 +134,36 @@ Before this manages anything you'd be upset to lose, add an S3 + DynamoDB backen
 (see the commented block in `versions.tf`), provisioned outside this module so
 state isn't managing its own storage.
 
+### `hosting.tf` takes two applies the first time
+
+DNS for `amberdeneal.dev` lives at Cloudflare, and there's no Cloudflare
+provider in this module, so the ACM validation record goes in by hand. The
+certificate therefore has to exist before there's a record to copy:
+
+```bash
+terraform apply -target=aws_acm_certificate.site
+terraform output resume_acm_validation_record
+```
+
+Add that CNAME in the Cloudflare dashboard as **DNS-only** (grey cloud), then:
+
+```bash
+terraform apply
+terraform output resume_site_cloudfront_domain
+```
+
+The second apply blocks on `aws_acm_certificate_validation` until ACM sees the
+record, then builds the distribution, which takes another 5-15 minutes on its
+own. Add the apex CNAME pointing at that CloudFront domain last, also
+DNS-only — proxying it would put two TLS-terminating CDNs in series.
+
+**Leave the validation CNAME in place permanently.** ACM reuses that same
+record for automatic renewal, so deleting it once the certificate is issued
+makes renewal fail silently about eleven months later, and the site starts
+serving an expired certificate.
+
 ## Not yet in this module
 
-- S3 + CloudFront for the static front-end
 - A CI/CD pipeline (GitHub Actions: `pytest`, lint, `terraform plan` on push)
 - A remote Terraform backend
 - Separate dev/prod workspaces — there's currently one environment
