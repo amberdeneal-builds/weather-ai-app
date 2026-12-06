@@ -17,7 +17,7 @@ jobs:
     name: Publish to S3 and invalidate CloudFront
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Show the OIDC claims AWS will see
         run: |
           TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
@@ -31,7 +31,7 @@ jobs:
           for k in ('sub','aud','repository','repository_owner','ref','event_name','workflow_ref'):
               print(k, '=', d.get(k))
           "
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.GH_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
