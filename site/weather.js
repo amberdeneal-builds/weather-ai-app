@@ -9,7 +9,13 @@
 (function () {
   "use strict";
 
-  var ENDPOINT = "https://api.amberdeneal.dev/weather";
+  // The weather route is "ANY /" on the HTTP API - the root path, NOT
+  // "/weather". The API's only other route is "GET /visits" for the resume
+  // counter. Pointing at /weather 404s every request, and API Gateway's own
+  // 404 carries no Access-Control-Allow-Origin header, so the browser reports
+  // a generic "Failed to fetch" that looks exactly like a CORS misconfiguration.
+  // That cost an evening; hence this comment.
+  var ENDPOINT = "https://api.amberdeneal.dev/";
 
   // Hardcoded rather than geocoded. A geocoder would mean a third-party API,
   // another CORS surface and another thing to rate-limit, to turn a typed city
