@@ -239,6 +239,13 @@ def get_ai_insight(conditions, city_label):
             print("ai_insight served by: vertex (bedrock failover)")
             return result
         except UpstreamError as vertex_error:
+            # Logged, not just raised. Until Dec 5, 2026 this path produced a
+            # 502 and nothing else: lambda_handler catches UpstreamError and
+            # returns the status, so a total AI outage - both clouds down -
+            # left no trace in CloudWatch beyond an HTTP code nobody was
+            # watching. This line is what the ALL_PROVIDERS_FAILED metric
+            # filter in monitoring.tf matches on, and what pages a human.
+            print("ai_insight: ALL PROVIDERS FAILED")
             raise UpstreamError(
                 f"Bedrock invoke failed ({bedrock_error}); Vertex AI failover also failed ({vertex_error})"
             ) from vertex_error
