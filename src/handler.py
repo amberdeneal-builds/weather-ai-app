@@ -92,13 +92,13 @@ def _from_dynamodb_safe(value):
     return value
 
 
-def _nws_get(url):
+def _nws_get(url, timeout=5):
     req = urllib.request.Request(
         url,
         headers={"User-Agent": NWS_USER_AGENT, "Accept": "application/geo+json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read())
     except urllib.error.HTTPError as e:
         raise UpstreamError(f"NWS request failed ({e.code}) for {url}") from e
@@ -116,10 +116,55 @@ def get_current_conditions(lat, lon):
     features = stations.get("features") or []
     if not features:
         raise UpstreamError(f"NWS returned no observation stations for {lat},{lon}")
-    station_id = features[0]["properties"]["stationIdentifier"]
 
-    latest = _nws_get(f"https://api.weather.gov/stations/{station_id}/observations/latest")
-    obs = latest["properties"]
+    # observationStations comes back ordered by proximity, but the NEAREST
+    # station is not reliably the best-reporting one. Plenty of stations do not
+    # measure temperature at all, and any station can simply miss a reporting
+    # cycle - either way "temperature" comes back null and the page shows a
+    # dash. Taking features[0] and hoping was why some cities had no
+    # temperature and others did, apparently at random.
+    #
+    # So: walk the first few and keep the first observation that actually has a
+    # temperature, falling back to the nearest station's data if none of them
+    # do (humidity, pressure and the text description are still worth having).
+    #
+    # Capped at three attempts with a shorter per-call timeout, because API
+    # Gateway's HTTP API abandons an integration after 30 seconds regardless of
+    # what the Lambda's own timeout says. Worst-case budget: points 5s +
+    # station list 5s + three observations at 3s + forecast 5s = 24s, leaving
+    # room for the Bedrock call that follows.
+    obs = None
+    station_id = None
+    tried = []
+
+    for feature in features[:3]:
+        candidate = (feature.get("properties") or {}).get("stationIdentifier")
+        if not candidate:
+            continue
+        tried.append(candidate)
+        try:
+            latest = _nws_get(
+                f"https://api.weather.gov/stations/{candidate}/observations/latest",
+                timeout=3,
+            )
+        except UpstreamError:
+            # One dead station is not a failed request. Try the next.
+            continue
+
+        candidate_obs = latest.get("properties") or {}
+        if (candidate_obs.get("temperature") or {}).get("value") is not None:
+            obs, station_id = candidate_obs, candidate
+            break
+        if obs is None:
+            obs, station_id = candidate_obs, candidate
+
+    if obs is None:
+        raise UpstreamError(
+            "NWS returned no usable observation from " + (", ".join(tried) or "any station")
+        )
+
+    if len(tried) > 1:
+        print(f"conditions: used station {station_id} after trying {', '.join(tried)}")
 
     forecast = _nws_get(props["forecast"])
     periods = (forecast.get("properties") or {}).get("periods") or []

@@ -121,9 +121,58 @@ class TestGetCurrentConditions:
         """
         assert handler.get_current_conditions(39.0, -76.9)["station"] == "KDCA"
 
+    def test_falls_through_to_a_station_that_reports_a_temperature(self, monkeypatch, nws_pages):
+        """The bug this exists to prevent: NWS orders stations by proximity,
+        the nearest one reports a null temperature, and the page shows a dash
+        for that city while working fine for others - apparently at random.
+
+        Here the nearest station (KDCA) has no temperature and the second
+        (KBWI) does, so the second must win.
+        """
+        nws_pages["https://api.weather.gov/stations/KDCA/observations/latest"] = {
+            "properties": {"temperature": {"value": None}, "textDescription": "Fog"}
+        }
+        nws_pages["https://api.weather.gov/stations/KBWI/observations/latest"] = {
+            "properties": {"temperature": {"value": 3.9}, "textDescription": "Clear"}
+        }
+        monkeypatch.setattr(handler, "_nws_get", lambda url, timeout=None: nws_pages[url])
+
+        result = handler.get_current_conditions(39.0, -76.9)
+        assert result["station"] == "KBWI"
+        assert result["temperature_c"] == 3.9
+
+    def test_a_dead_station_does_not_fail_the_request(self, monkeypatch, nws_pages):
+        """A single station 500ing or timing out is not a failed lookup. The
+        loop swallows UpstreamError per station and moves on; only running out
+        of stations is fatal.
+        """
+        def _get(url, timeout=None):
+            if "KDCA" in url:
+                raise handler.UpstreamError("station exploded")
+            return nws_pages[url]
+
+        monkeypatch.setattr(handler, "_nws_get", _get)
+
+        result = handler.get_current_conditions(39.0, -76.9)
+        # KBWI reports no temperature, but it is still a usable observation.
+        assert result["station"] == "KBWI"
+        assert result["temperature_c"] is None
+        assert result["text_description"] == "Mostly Cloudy"
+
+    def test_every_station_failing_raises_upstream_error(self, monkeypatch, nws_pages):
+        def _get(url, timeout=None):
+            if "/observations/latest" in url:
+                raise handler.UpstreamError("all stations down")
+            return nws_pages[url]
+
+        monkeypatch.setattr(handler, "_nws_get", _get)
+
+        with pytest.raises(handler.UpstreamError, match="no usable observation"):
+            handler.get_current_conditions(39.0, -76.9)
+
     def test_no_stations_raises_upstream_error(self, monkeypatch, nws_pages):
         nws_pages["https://api.weather.gov/gridpoints/LWX/96,72/stations"] = {"features": []}
-        monkeypatch.setattr(handler, "_nws_get", lambda url: nws_pages[url])
+        monkeypatch.setattr(handler, "_nws_get", lambda url, timeout=None: nws_pages[url])
 
         with pytest.raises(handler.UpstreamError, match="no observation stations"):
             handler.get_current_conditions(39.0, -76.9)
@@ -135,7 +184,7 @@ class TestGetCurrentConditions:
         nws_pages["https://api.weather.gov/stations/KDCA/observations/latest"] = {
             "properties": {"temperature": None, "textDescription": "Clear"}
         }
-        monkeypatch.setattr(handler, "_nws_get", lambda url: nws_pages[url])
+        monkeypatch.setattr(handler, "_nws_get", lambda url, timeout=None: nws_pages[url])
 
         result = handler.get_current_conditions(39.0, -76.9)
         assert result["temperature_c"] is None
@@ -146,7 +195,7 @@ class TestGetCurrentConditions:
         nws_pages["https://api.weather.gov/gridpoints/LWX/96,72/forecast"] = {
             "properties": {"periods": []}
         }
-        monkeypatch.setattr(handler, "_nws_get", lambda url: nws_pages[url])
+        monkeypatch.setattr(handler, "_nws_get", lambda url, timeout=None: nws_pages[url])
 
         result = handler.get_current_conditions(39.0, -76.9)
         assert result["forecast_short"] is None
@@ -537,7 +586,9 @@ class TestLambdaHandler:
         # grid point for whatever /points/ lookup the handler builds.
         points = nws_pages["https://api.weather.gov/points/39.0,-76.9"]
         monkeypatch.setattr(
-            handler, "_nws_get", lambda url: points if "/points/" in url else nws_pages[url]
+            handler,
+            "_nws_get",
+            lambda url, timeout=None: points if "/points/" in url else nws_pages[url],
         )
 
         handler.lambda_handler({"queryStringParameters": {"lat": "39.001", "lon": "-76.9004"}}, None)

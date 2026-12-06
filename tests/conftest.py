@@ -58,6 +58,15 @@ def nws_pages():
                 {"properties": {"stationIdentifier": "KBWI"}},
             ]
         },
+        # KBWI is the second station in the list above, and reports no
+        # temperature - which is what makes the multi-station fallback
+        # testable.
+        "https://api.weather.gov/stations/KBWI/observations/latest": {
+            "properties": {
+                "temperature": {"value": None},
+                "textDescription": "Mostly Cloudy",
+            }
+        },
         "https://api.weather.gov/stations/KDCA/observations/latest": {
             "properties": {
                 "temperature": {"value": 7.2},
@@ -92,7 +101,7 @@ def fake_nws(monkeypatch, nws_pages):
 
     calls = []
 
-    def _get(url):
+    def _get(url, timeout=None):
         calls.append(url)
         if url not in nws_pages:
             raise AssertionError(f"unexpected NWS URL: {url}")
