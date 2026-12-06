@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather AI</title>
+<meta name="description" content="A cross-cloud weather service: National Weather Service data, an AI summary from Amazon Bedrock with automatic failover to Google Vertex AI, cached in DynamoDB.">
+<link rel="stylesheet" href="weather.css">
+</head>
+<body>
+
+<header class="masthead">
+  <h1>Weather AI</h1>
+  <p class="tagline">
+    Live National Weather Service data, summarised by Amazon Bedrock &mdash; with
+    automatic failover to Google Vertex AI if Bedrock is unavailable. The badge on
+    the summary tells you which cloud actually answered.
+  </p>
+</header>
+
+<section class="picker" aria-label="Choose a location">
+  <h2>Location</h2>
+  <div class="cities" id="cities"></div>
+  <button class="locate" id="locate" type="button">Use my location</button>
+  <p class="note">
+    The National Weather Service covers the United States only, so coordinates
+    outside it will return an upstream error rather than a forecast. That is the
+    API being honest, not a bug.
+  </p>
+</section>
+
+<section class="result" id="result" aria-live="polite" hidden>
+  <h2 id="resultCity">&nbsp;</h2>
+
+  <div class="readings" id="readings"></div>
+
+  <div class="insight">
+    <div class="insight-head">
+      <span class="insight-label">AI summary</span>
+      <span class="badge" id="provider">&nbsp;</span>
+    </div>
+    <p id="insightText">&nbsp;</p>
+  </div>
+
+  <p class="meta" id="meta">&nbsp;</p>
+</section>
+
+<section class="status" id="status" aria-live="polite">
+  <p>Pick a location to fetch live conditions.</p>
+</section>
+
+<footer>
+  <h2>How this works</h2>
+  <ol class="how">
+    <li>
+      This page calls <code>GET /weather?lat=&amp;lon=</code> on
+      <code>api.amberdeneal.dev</code> &mdash; an API Gateway HTTP API in front of
+      a Python Lambda.
+    </li>
+    <li>
+      The Lambda walks the National Weather Service's multi-step API: coordinates
+      to grid point, grid point to nearest observation station, station to latest
+      reading, plus a separate forecast call.
+    </li>
+    <li>
+      It asks <strong>Amazon Bedrock</strong> (Claude Haiku 4.5) for a short
+      summary. If Bedrock fails for any reason, it falls over to
+      <strong>Google Vertex AI</strong> (Gemini) in a different cloud &mdash;
+      authenticating with the Lambda's own AWS role through Workload Identity
+      Federation, with no stored key or secret anywhere in the path.
+    </li>
+    <li>
+      The combined result is cached in DynamoDB with a TTL. Reload inside the
+      cache window and <code>from cache</code> appears below the summary &mdash;
+      no NWS call, no model invocation, no cost.
+    </li>
+  </ol>
+  <p class="links">
+    <a href="/">Back to r&eacute;sum&eacute;</a>
+    <a href="https://github.com/amberdeneal-builds/weather-ai-app">Source on GitHub</a>
+    <a href="https://api.amberdeneal.dev/weather?lat=38.9907&amp;lon=-77.0261">Raw API response</a>
+  </p>
+</footer>
+
+<script src="weather.js"></script>
+</body>
+</html>

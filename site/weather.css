@@ -1,0 +1,327 @@
+/* Weather AI — stylesheet.
+ *
+ * Same approach as the résumé site next door: one file, no framework, no build
+ * step, tokens on :root so there is one place to change a colour, redefined for
+ * dark mode and again for an explicit data-theme in that order.
+ *
+ * The two provider badge colours are the only place this file carries meaning
+ * rather than style — amber for the failover path, because a visitor seeing it
+ * should register that something switched clouds.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #fbfaf8;
+  --surface: #ffffff;
+  --text: #1b1d1f;
+  --text-muted: #5d6368;
+  --border: #e2ddd6;
+  --accent: #1f6f9c;
+
+  --ok-bg: #e4f1e8;
+  --ok-text: #1f6b3a;
+  --ok-border: #a8cfb8;
+
+  --warn-bg: #fdf0d2;
+  --warn-text: #6b4c08;
+  --warn-border: #e0b34d;
+
+  --err-bg: #fae6e4;
+  --err-text: #8a2a1f;
+  --err-border: #ddab9f;
+
+  --measure: 60ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171a;
+    --surface: #1c1f23;
+    --text: #e8eaec;
+    --text-muted: #9aa2a9;
+    --border: #2c3137;
+    --accent: #6fb3dc;
+
+    --ok-bg: #16301f;
+    --ok-text: #8fd3a7;
+    --ok-border: #2f5c3d;
+
+    --warn-bg: #3a2f14;
+    --warn-text: #f0d79a;
+    --warn-border: #8a6c22;
+
+    --err-bg: #3a1c17;
+    --err-text: #f2b3a6;
+    --err-border: #7d3b30;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #15171a;
+  --surface: #1c1f23;
+  --text: #e8eaec;
+  --text-muted: #9aa2a9;
+  --border: #2c3137;
+  --accent: #6fb3dc;
+  --ok-bg: #16301f;
+  --ok-text: #8fd3a7;
+  --ok-border: #2f5c3d;
+  --warn-bg: #3a2f14;
+  --warn-text: #f0d79a;
+  --warn-border: #8a6c22;
+  --err-bg: #3a1c17;
+  --err-text: #f2b3a6;
+  --err-border: #7d3b30;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 48px 16px 64px;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body > * {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+a { color: var(--accent); }
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 0 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.masthead { margin-bottom: 36px; }
+
+.tagline {
+  margin: 12px 0 0;
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+section { margin-bottom: 32px; }
+
+/* ---------- location picker ---------- */
+
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cities button, .locate {
+  padding: 8px 14px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.cities button:hover, .locate:hover { border-color: var(--accent); }
+.cities button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+}
+
+.locate { margin-top: 10px; }
+
+.note {
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* ---------- readings ---------- */
+
+.readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.reading {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.reading-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.reading-value {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-sub {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- AI summary ---------- */
+
+.insight {
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.insight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.insight-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.insight p { margin: 0; }
+
+.badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.badge.bedrock {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  border-color: var(--ok-border);
+}
+
+/* Amber, not green: a visitor should notice that the request crossed clouds. */
+.badge.vertex {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.badge.unknown {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.meta {
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- status / errors ---------- */
+
+.status p { margin: 0; color: var(--text-muted); }
+
+.status.error p, .status.warn p {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid;
+}
+
+.status.error p {
+  background: var(--err-bg);
+  color: var(--err-text);
+  border-color: var(--err-border);
+}
+
+.status.warn p {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.status.loading p::after {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  animation: dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes dots {
+  0%   { content: ""; }
+  25%  { content: "."; }
+  50%  { content: ".."; }
+  75%  { content: "..."; }
+}
+
+/* ---------- footer ---------- */
+
+footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.how { padding-left: 20px; margin: 0; }
+.how li { margin-bottom: 9px; }
+.how li:last-child { margin-bottom: 0; }
+
+code {
+  padding: 1px 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 20px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status.loading p::after { animation: none; content: "..."; }
+}

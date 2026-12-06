@@ -244,9 +244,10 @@ class TestGetAIInsight:
             handler, "_invoke_vertex", lambda prompt: called.append(prompt) or "unused"
         )
 
-        result = handler.get_ai_insight({"temperature_c": 7.2}, "Silver Spring")
+        text, provider = handler.get_ai_insight({"temperature_c": 7.2}, "Silver Spring")
 
-        assert result == "Cool and clear today."
+        assert text == "Cool and clear today."
+        assert provider == "bedrock"
         assert called == [], "Vertex must not be touched while Bedrock is healthy"
 
     def test_bedrock_failure_fails_over_to_vertex(self, monkeypatch):
@@ -258,10 +259,14 @@ class TestGetAIInsight:
             raise _client_error()
 
         monkeypatch.setattr(handler.bedrock, "invoke_model", _boom)
-        monkeypatch.setattr(handler, "_invoke_vertex", lambda prompt: "Gemini says: bring a coat.")
+        monkeypatch.setattr(handler, "_invoke_vertex", lambda prompt: "Gemini says: bring a coat.")  # noqa: E501
 
-        result = handler.get_ai_insight({"temperature_c": 7.2}, "Silver Spring")
-        assert result == "Gemini says: bring a coat."
+        text, provider = handler.get_ai_insight({"temperature_c": 7.2}, "Silver Spring")
+        assert text == "Gemini says: bring a coat."
+        assert provider == "vertex", (
+            "the provider has to come back in the response, not just the log - "
+            "the weather page shows a badge saying which cloud answered"
+        )
 
     def test_failover_logs_the_marker_line_that_proves_it_happened(self, monkeypatch, capsys):
         """`ai_insight served by: vertex (bedrock failover)` is the exact
@@ -358,6 +363,21 @@ class TestResponseShaping:
         assert result["headers"]["Content-Type"] == "application/json"
         assert json.loads(result["body"]) == {"ok": True}
 
+    def test_response_carries_the_cors_origin(self):
+        """Without this header the browser discards a perfectly good 200 before
+        any JavaScript sees it, and /weather.html shows a network error that
+        looks nothing like a CORS problem. curl never exercises this, which is
+        exactly why it needs a test.
+        """
+        headers = handler._response(200, {"ok": True})["headers"]
+        assert headers["Access-Control-Allow-Origin"] == handler.ALLOWED_ORIGIN
+
+    def test_response_is_not_browser_cached(self):
+        """A browser cache would hide from_cache and make the DynamoDB caching
+        behaviour impossible to demonstrate on the page.
+        """
+        assert handler._response(200, {"ok": True})["headers"]["Cache-Control"] == "no-store"
+
     def test_response_body_is_a_json_string_not_a_dict(self):
         """API Gateway's proxy integration requires a serialized string. A
         dict here returns a 502 from the gateway, not from this code.
@@ -381,9 +401,14 @@ class TestResponseShaping:
             "expires_at": 1764974600,
         }
 
+
         fresh = handler._to_body(item, from_cache=False)
         assert fresh["from_cache"] is False
         assert fresh["city"] == "Silver Spring"
+        # Cache entries written before Dec 6, 2026 have no ai_provider field.
+        # A KeyError here would turn every cache hit from the preceding ten
+        # minutes into a 500, so the fallback is load-bearing.
+        assert fresh["ai_provider"] == "unknown"
 
         # Internal bookkeeping stays internal.
         assert "cache_key" not in fresh
@@ -473,7 +498,7 @@ class TestLambdaHandler:
         )
         fake_table = _FakeTable(stale)
         monkeypatch.setattr(handler, "table", fake_table)
-        monkeypatch.setattr(handler, "get_ai_insight", lambda c, city: "Fresh insight.")
+        monkeypatch.setattr(handler, "get_ai_insight", lambda c, city: ("Fresh insight.", "bedrock"))
 
         result = handler.lambda_handler(
             {"queryStringParameters": {"lat": "39.0", "lon": "-76.9"}}, None
@@ -487,7 +512,7 @@ class TestLambdaHandler:
     def test_cache_miss_writes_decimals_and_a_future_expiry(self, monkeypatch, fake_nws):
         fake_table = _FakeTable()
         monkeypatch.setattr(handler, "table", fake_table)
-        monkeypatch.setattr(handler, "get_ai_insight", lambda c, city: "Fresh insight.")
+        monkeypatch.setattr(handler, "get_ai_insight", lambda c, city: ("Fresh insight.", "bedrock"))
 
         before = int(time.time())
         handler.lambda_handler({"queryStringParameters": {"lat": "39.0", "lon": "-76.9"}}, None)
@@ -506,7 +531,7 @@ class TestLambdaHandler:
         """
         fake_table = _FakeTable()
         monkeypatch.setattr(handler, "table", fake_table)
-        monkeypatch.setattr(handler, "get_ai_insight", lambda c, city: "x")
+        monkeypatch.setattr(handler, "get_ai_insight", lambda c, city: ("x", "bedrock"))
 
         # The points URL carries the unrounded coordinates, so serve the same
         # grid point for whatever /points/ lookup the handler builds.
@@ -522,7 +547,9 @@ class TestLambdaHandler:
         seen = {}
         monkeypatch.setattr(handler, "table", _FakeTable())
         monkeypatch.setattr(
-            handler, "get_ai_insight", lambda c, city: seen.setdefault("city", city) or "x"
+            handler,
+            "get_ai_insight",
+            lambda c, city: (seen.setdefault("city", city) or "x", "bedrock"),
         )
 
         handler.lambda_handler({"queryStringParameters": {"lat": "39.0", "lon": "-76.9"}}, None)

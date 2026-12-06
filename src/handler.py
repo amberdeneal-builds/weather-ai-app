@@ -32,6 +32,14 @@ NWS_USER_AGENT = os.environ.get(
     "NWS_USER_AGENT", "weather-ai-app (https://github.com/amberdeneal-builds/weather-ai-app)"
 )
 
+# The weather page is served from the site's own domain, the API from a
+# different host, so the browser needs an explicit Access-Control-Allow-Origin
+# or it discards a perfectly good 200 before any JavaScript sees it. Scoped to
+# one origin rather than "*" wherever the variable is set. "*" is the default
+# only so a curl from a terminal and a local file still work during
+# development.
+ALLOWED_ORIGIN = os.environ.get("WEATHER_ALLOWED_ORIGIN", "*")
+
 # GCP Vertex AI failover - used by get_ai_insight() only when Bedrock fails.
 GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID")
 GCP_VERTEX_LOCATION = os.environ.get("GCP_VERTEX_LOCATION", "us-central1")
@@ -213,7 +221,12 @@ def _invoke_vertex(prompt):
 
 def get_ai_insight(conditions, city_label):
     """Bedrock is the primary AI-insight provider; GCP Vertex AI (Gemini) is
-    the cross-cloud failover if Bedrock is unavailable for any reason."""
+    the cross-cloud failover if Bedrock is unavailable for any reason.
+
+    Returns (insight_text, provider) where provider is "bedrock" or "vertex".
+    The provider is returned rather than only logged so the response can say
+    which cloud answered - the failover is the whole point of this project, and
+    burying the evidence in CloudWatch means nobody ever sees it work."""
     prompt = (
         f"Current weather for {city_label}: {json.dumps(conditions)}. "
         "In 2-3 friendly sentences, tell the user what to expect today and "
@@ -231,13 +244,13 @@ def get_ai_insight(conditions, city_label):
         response = bedrock.invoke_model(modelId=BEDROCK_MODEL_ID, body=bedrock_body)
         payload = json.loads(response["body"].read())
         print("ai_insight served by: bedrock")
-        return payload["content"][0]["text"].strip()
+        return payload["content"][0]["text"].strip(), "bedrock"
     except ClientError as bedrock_error:
         print(f"ai_insight: bedrock failed ({bedrock_error}); trying vertex failover")
         try:
             result = _invoke_vertex(prompt)
             print("ai_insight served by: vertex (bedrock failover)")
-            return result
+            return result, "vertex"
         except UpstreamError as vertex_error:
             # Logged, not just raised. Until Dec 5, 2026 this path produced a
             # 502 and nothing else: lambda_handler catches UpstreamError and
@@ -269,7 +282,7 @@ def lambda_handler(event, context):
 
     try:
         conditions = get_current_conditions(lat, lon)
-        insight = get_ai_insight(conditions, city_label)
+        insight, ai_provider = get_ai_insight(conditions, city_label)
     except UpstreamError as e:
         return _response(502, {"error": str(e)})
 
@@ -278,6 +291,7 @@ def lambda_handler(event, context):
         "city": city_label,
         "conditions": conditions,
         "ai_insight": insight,
+        "ai_provider": ai_provider,
         "checked_at": now,
         "expires_at": now + CACHE_TTL_SECONDS,
     }
@@ -291,6 +305,10 @@ def _to_body(item, from_cache):
         "city": item["city"],
         "conditions": item["conditions"],
         "ai_insight": item["ai_insight"],
+        # .get with a fallback, because cache entries written before Dec 6,
+        # 2026 have no ai_provider field and a KeyError here would turn every
+        # cache hit from the previous ten minutes into a 500.
+        "ai_provider": item.get("ai_provider", "unknown"),
         "checked_at": item["checked_at"],
         "from_cache": from_cache,
     }
@@ -299,6 +317,13 @@ def _to_body(item, from_cache):
 def _response(status_code, payload):
     return {
         "statusCode": status_code,
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+            # The cache lives in DynamoDB with its own TTL, deliberately not in
+            # the browser. A browser cache would hide from_cache and make the
+            # caching behaviour impossible to demonstrate.
+            "Cache-Control": "no-store",
+        },
         "body": json.dumps(payload, default=str),
     }
