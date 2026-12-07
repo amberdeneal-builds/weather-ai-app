@@ -14,9 +14,9 @@
 # ruff is pinned for the same reason the rest are: an unpinned linter means a
 # pipeline that is green today can fail tomorrow on a release that added a
 # rule, with no change to the code. Bump it on purpose, not by surprise.
-pytest==9.1.1
-ruff==0.16.9
+pytest==9.2.0
+ruff==0.17.6
 pytest-cov==7.1.0
 boto3==1.44.19
-google-auth==2.35.0
-requests==2.32.3
+google-auth==2.63.3
+requests==2.34.2
